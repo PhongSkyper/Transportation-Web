@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bài Toán Vận Tải - Phương Pháp u-v</title>
+    
+    <script>
+        MathJax = {
+            tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+
+    <style>
+        :root {
+            --bk-blue: #034ea2;
+            --bk-gold: #fdb913;
+            --bg-color: #f0f4f8;
+            --text-main: #333;
+        }
+
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg-color); margin: 0; padding: 0; color: var(--text-main); }
+        .header { background-color: var(--bk-blue); color: white; padding: 20px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 6px rgba(0,0,0,0.1); border-bottom: 5px solid var(--bk-gold); }
+        .header img { height: 80px; margin-right: 20px; background-color: white; border-radius: 50%; padding: 5px; }
+        .header-text { text-align: left; }
+        .header-text h3 { margin: 0; font-size: 16px; font-weight: normal; opacity: 0.9; text-transform: uppercase; letter-spacing: 1px;}
+        .header-text h1 { margin: 5px 0 0 0; font-size: 28px; color: var(--bk-gold); text-transform: uppercase;}
+        .header-text h2 { margin: 5px 0 0 0; font-size: 18px; font-weight: 300;}
+
+        .container { max-width: 1100px; margin: 30px auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        
+        .setup-section { display: flex; flex-wrap: wrap; gap: 15px; justify-content: center; margin-bottom: 30px; align-items: center; background-color: #e8f0fe; padding: 15px; border-radius: 8px; border-left: 5px solid var(--bk-blue); }
+        .setup-item { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--bk-blue); }
+        input[type="number"] { width: 50px; padding: 8px; border: 1px solid #ccc; border-radius: 4px; text-align: center; font-weight: bold; }
+        input[type="text"] { width: 120px; padding: 8px; border: 1px solid #ccc; border-radius: 4px; font-weight: bold; }
+        select { padding: 8px; border: 1px solid #ccc; border-radius: 4px; font-weight: bold; color: var(--bk-blue); }
+        
+        button { padding: 10px 20px; background-color: var(--bk-blue); color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; transition: all 0.3s; text-transform: uppercase; }
+        button:hover { background-color: #023670; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+        button.solve-btn { background-color: var(--bk-gold); color: var(--bk-blue); display: none; margin: 30px auto 10px auto; font-size: 16px; }
+        button.solve-btn:hover { background-color: #e5a60b; }
+
+        table { border-collapse: collapse; margin: 0 auto; width: 100%; max-width: 900px; overflow-x: auto;}
+        th, td { border: 1px solid #bdc3c7; padding: 12px; text-align: center; position: relative;}
+        th { background-color: var(--bk-blue); color: white; font-weight: 600;}
+        
+        .cell-input { width: 100%; box-sizing: border-box; border: none; border-bottom: 2px solid #ccc; background: transparent; text-align: center; outline: none; font-size: 16px; transition: border-color 0.3s; }
+        .cell-input:focus { border-bottom: 2px solid var(--bk-gold); }
+        .supply-demand { background-color: #fdfefe; font-weight: bold; color: var(--bk-blue); border-width: 2px;}
+        .supply-demand th { background-color: #e8f0fe; color: var(--bk-blue); border-width: 2px;}
+
+        .footer { text-align: center; padding: 20px; margin-top: 40px; color: #7f8c8d; font-size: 14px; border-top: 1px solid #ddd; }
+        .footer span { font-weight: bold; color: var(--bk-blue); }
+
+        /* =========================================
+           PHẦN "MÀU MÈ" - CSS ANIMATIONS & EFFECTS
+           ========================================= */
+
+        /* 1. Hiệu ứng trượt và hiện dần cho các bước giải */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        #solution-container > div, 
+        #solution-container > h3, 
+        #solution-container > h4,
+        #solution-container > p,
+        #solution-container > table {
+            animation: fadeInUp 0.6s ease-out forwards;
+        }
+
+        /* 2. Hiệu ứng nhịp tim tỏa hào quang cho nút "Bắt Đầu Giải" */
+        @keyframes pulse-gold {
+            0% { box-shadow: 0 0 0 0 rgba(253, 185, 19, 0.7); }
+            70% { box-shadow: 0 0 0 15px rgba(253, 185, 19, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(253, 185, 19, 0); }
+        }
+
+        button.solve-btn { 
+            background: linear-gradient(135deg, var(--bk-gold), #f39c12);
+            animation: pulse-gold 2s infinite;
+            border-radius: 25px; /* Bo góc tròn trịa hơn */
+            font-size: 18px;
+            padding: 12px 30px;
+        }
+        button.solve-btn:hover { 
+            transform: scale(1.05) translateY(-2px); 
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+        }
+
+        /* Thêm hiệu ứng nảy nhẹ (bounce) cho 2 nút Random và Reset */
+        #action-buttons button {
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border-radius: 8px;
+        }
+        #action-buttons button:hover {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        /* 3. Hiệu ứng Hover cho bảng lưới (Dễ dò số) */
+        table tr {
+            transition: background-color 0.2s;
+        }
+        table tr:hover td {
+            background-color: #f8fbfd !important; /* Nháy màu nền nhẹ khi đưa chuột qua hàng */
+        }
+        
+        .cell-input {
+            transition: all 0.3s ease;
+        }
+        .cell-input:focus {
+            transform: scale(1.1); /* Phóng to nhẹ ô input khi click vào gõ số */
+            border-bottom: 2px solid var(--bk-blue);
+            color: var(--bk-blue);
+        }
+
+        /* 4. Khung Kết Luận Tối Ưu phát sáng lấp lánh */
+        @keyframes success-glow {
+            from { box-shadow: 0 0 10px rgba(39, 174, 96, 0.2); }
+            to { box-shadow: 0 0 20px rgba(39, 174, 96, 0.6), 0 0 10px rgba(39, 174, 96, 0.4); }
+        }
+        
+        /* Class này sẽ được gán cho div chứa kết luận cuối cùng */
+        .optimal-conclusion-box {
+            animation: success-glow 1.5s ease-in-out infinite alternate !important;
+            transition: transform 0.3s;
+        }
+        .optimal-conclusion-box:hover {
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <img src="logobk.png" alt="Logo BK" onerror="this.src='https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/Logo_Đại_học_Bách_Khoa_TPHCM.svg/1200px-Logo_Đại_học_Bách_Khoa_TPHCM.svg.png'">
+        <div class="header-text">
+            <h3>Môn học: Kỹ thuật ra quyết định (EE3145)</h3>
+            <h1>Bài toán Giao thông vận tải</h1>
+            <h2>Giải thuật: Phương pháp $u-v$</h2>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="setup-section">
+            <div class="setup-item">
+                <label for="opt-type">Mục tiêu $Z$:</label>
+                <select id="opt-type">
+                    <option value="min">MIN (Chi phí/Thời gian)</option>
+                    <option value="max">MAX (Lợi nhuận/Năng suất)</option>
+                </select>
+            </div>
+            
+            <div class="setup-item" style="border-left: 2px solid #ccc; padding-left: 15px;">
+                <label for="row-name">Tên Dòng:</label>
+                <input type="text" id="row-name" value="Trạm phát">
+                <label for="rows">Số lượng ($m$):</label>
+                <input type="number" id="rows" min="1" value="3">
+            </div>
+
+            <div class="setup-item" style="border-left: 2px solid #ccc; padding-left: 15px;">
+                <label for="col-name">Tên Cột:</label>
+                <input type="text" id="col-name" value="Nơi tiêu thụ">
+                <label for="cols">Số lượng ($n$):</label>
+                <input type="number" id="cols" min="1" value="4">
+            </div>
+
+            <button style="margin-top: 10px;" onclick="generateTable()">Tạo lưới nhập liệu</button>
+        </div>
+
+        <div id="table-container">
+            <p style="text-align: center; color: #7f8c8d; font-style: italic;">Vui lòng thiết lập thông số và nhấn "Tạo lưới nhập liệu" để bắt đầu.</p>
+        </div>
+
+        <div id="action-buttons" style="display: none; text-align: center; margin-top: 25px; gap: 15px; justify-content: center;">
+            <button onclick="fillRandomData()" style="background-color: #95a5a6; color: white;"> Điền ngẫu nhiên</button>
+            <button onclick="resetData()" style="background-color: #e74c3c; color: white;"> Xóa dữ liệu</button>
+            <button onclick="solve()" style="background-color: #fdb913; color: #034ea2;"> Bắt đầu giải</button>
+        </div>
+
+        <div id="solution-container" style="margin-top: 30px; border-top: 2px dashed #bdc3c7; padding-top: 20px;"></div>
+    </div>
+
+    <div class="footer">
+        Developed with 💻 by <span>Nguyễn Thanh Phong</span> &copy; 2026<br>
+        Sinh viên Khoa Điện-Điện tử, Trường Đại học Bách Khoa - ĐHQG-HCM
+    </div>
+
+<div id="solution-container" style="margin-top: 30px; border-top: 2px dashed #bdc3c7; padding-top: 20px;"></div>
+
+<script>
+
+// Hàm điền dữ liệu ngẫu nhiên để test nhanh
+    function fillRandomData() {
+        const rows = parseInt(document.getElementById('rows').value);
+        const cols = parseInt(document.getElementById('cols').value);
+        
+        for (let i = 1; i <= rows; i++) {
+            for (let j = 1; j <= cols; j++) {
+                document.getElementById(`c_${i}_${j}`).value = Math.floor(Math.random() * 20) + 1;
+            }
+        }
+        for (let i = 1; i <= rows; i++) {
+            document.getElementById(`a_${i}`).value = Math.floor(Math.random() * 40) + 10;
+        }
+        for (let j = 1; j <= cols; j++) {
+            document.getElementById(`b_${j}`).value = Math.floor(Math.random() * 40) + 10;
+        }
+        document.getElementById('solution-container').innerHTML = '';
+    }
+
+    // Hàm xóa trắng
+    function resetData() {
+        const inputs = document.querySelectorAll('.cell-input');
+        inputs.forEach(input => input.value = '');
+        document.getElementById('solution-container').innerHTML = '';
+    }
+
+    // --- 1. CÁC HÀM XỬ LÝ GIAO DIỆN CƠ BẢN ---
+    function generateTable() {
+        const rows = parseInt(document.getElementById('rows').value);
+        const cols = parseInt(document.getElementById('cols').value);
+        const rowName = document.getElementById('row-name').value || 'Dòng';
+        const colName = document.getElementById('col-name').value || 'Cột';
+        const container = document.getElementById('table-container');
+        
+        if (rows < 1 || cols < 1) { alert("Số lượng phải lớn hơn 0!"); return; }
+
+        let tableHTML = '<table>';
+        tableHTML += `<tr><th>${rowName} \\ ${colName}</th>`;
+        for (let j = 1; j <= cols; j++) tableHTML += `<th>$D_{${j}}$</th>`; 
+        tableHTML += '<th style="background-color: #e8f0fe; color: #034ea2;">Nguồn cung ($a_i$)</th></tr>';
+
+        for (let i = 1; i <= rows; i++) {
+            tableHTML += `<tr><th>$S_{${i}}$</th>`;
+            for (let j = 1; j <= cols; j++) {
+                tableHTML += `<td><input type="number" class="cell-input cost" id="c_${i}_${j}"></td>`;
+            }
+            tableHTML += `<td class="supply-demand"><input type="number" class="cell-input supply" id="a_${i}"></td></tr>`;
+        }
+
+        tableHTML += '<tr class="supply-demand"><th>Nhu cầu ($b_j$)</th>';
+        for (let j = 1; j <= cols; j++) {
+            tableHTML += `<td><input type="number" class="cell-input demand" id="b_${j}"></td>`;
+        }
+        tableHTML += '<td style="background-color: #bdc3c7;"></td></tr></table>'; 
+        container.innerHTML = tableHTML;
+        
+        MathJax.typesetPromise();
+        document.getElementById('action-buttons').style.display = 'flex';
+        document.getElementById('solution-container').innerHTML = ''; 
+    }
+
+// --- 2. HÀM CHÍNH (ĐIỀU PHỐI VÒNG LẶP) ---
+function solve() {
+        const optType = document.getElementById('opt-type').value;
+        let rows = parseInt(document.getElementById('rows').value);
+        let cols = parseInt(document.getElementById('cols').value);
+        
+        let costs = []; let supply = []; let demand = []; let isComplete = true;
+
+        for (let i = 1; i <= rows; i++) {
+            let rowCosts = [];
+            for (let j = 1; j <= cols; j++) {
+                let val = parseFloat(document.getElementById(`c_${i}_${j}`).value);
+                if (isNaN(val)) isComplete = false;
+                rowCosts.push(optType === 'max' ? -val : val); 
+            }
+            costs.push(rowCosts);
+            let supVal = parseFloat(document.getElementById(`a_${i}`).value);
+            if (isNaN(supVal)) isComplete = false;
+            supply.push(supVal);
+        }
+
+        for (let j = 1; j <= cols; j++) {
+            let demVal = parseFloat(document.getElementById(`b_${j}`).value);
+            if (isNaN(demVal)) isComplete = false;
+            demand.push(demVal);
+        }
+
+        if (!isComplete) { alert("Vui lòng điền đầy đủ số liệu vào lưới!"); return; }
+
+        const solutionDiv = document.getElementById('solution-container');
+        solutionDiv.innerHTML = '<h2 style="color: #034ea2;">CÁC BƯỚC GIẢI CHI TIẾT</h2>';
+
+        // Đã bọc LaTeX cho các con số Tổng cung, Tổng cầu và dấu suy ra
+        let totalSupply = supply.reduce((a, b) => a + b, 0);
+        let totalDemand = demand.reduce((a, b) => a + b, 0);
+        let balanceText = `<h4>Bước 1: Kiểm tra cân bằng lưới</h4><p>Tổng cung $= ${totalSupply}$, Tổng cầu $= ${totalDemand}$.</p>`;
+
+        if (totalSupply > totalDemand) {
+            let diff = totalSupply - totalDemand;
+            demand.push(diff);
+            for (let i = 0; i < costs.length; i++) costs[i].push(0);
+            cols++;
+            balanceText += `<p>$\\Rightarrow$ Cung $>$ Cầu. Thêm đích đến giả $D_{${cols}}$ với nhu cầu $b_{${cols}} = ${diff}$ và chi phí $c_{i${cols}} = 0$.</p>`;
+        } else if (totalDemand > totalSupply) {
+            let diff = totalDemand - totalSupply;
+            supply.push(diff);
+            costs.push(new Array(cols).fill(0));
+            rows++;
+            balanceText += `<p>$\\Rightarrow$ Cầu $>$ Cung. Thêm nguồn phát giả $S_{${rows}}$ với nguồn cung $a_{${rows}} = ${diff}$ và chi phí $c_{${rows}j} = 0$.</p>`;
+        } else {
+            balanceText += `<p>$\\Rightarrow$ Bài toán đã cân bằng (Tổng cung $=$ Tổng cầu).</p>`;
+        }
+        solutionDiv.innerHTML += balanceText;
+
+        let allocations = Array(rows).fill(0).map(() => Array(cols).fill(0));
+        let remSupply = [...supply]; let remDemand = [...demand];
+        let activeRows = Array(rows).fill(true); let activeCols = Array(cols).fill(true);
+        let isBasic = Array(rows).fill(0).map(() => Array(cols).fill(false)); 
+        let basicCount = 0;
+
+        while(basicCount < rows + cols - 1) {
+            let minC = Infinity, minI = -1, minJ = -1;
+            for(let i=0; i<rows; i++) {
+                if(!activeRows[i]) continue;
+                for(let j=0; j<cols; j++) {
+                    if(!activeCols[j]) continue;
+                    if(costs[i][j] < minC) {
+                        minC = costs[i][j]; minI = i; minJ = j;
+                    }
+                }
+            }
+            if(minI === -1) break; 
+            
+            let alloc = Math.min(remSupply[minI], remDemand[minJ]);
+            allocations[minI][minJ] = alloc;
+            isBasic[minI][minJ] = true; 
+            basicCount++;
+            remSupply[minI] -= alloc; remDemand[minJ] -= alloc;
+            
+            if(remSupply[minI] === 0 && remDemand[minJ] === 0) activeRows[minI] = false; 
+            else if(remSupply[minI] === 0) activeRows[minI] = false;
+            else activeCols[minJ] = false;
+        }
+
+        let step2Text = `<h4>Bước 2: Tìm lời giải cơ sở ban đầu (Luật chi phí nhỏ nhất)</h4>`;
+        let tableHTML = '<table style="width: 100%; max-width: 800px; margin: 0 auto; border-collapse: collapse;"><tr><th></th>';
+        for (let j = 0; j < cols; j++) tableHTML += `<th>$D_{${j+1}}$</th>`;
+        tableHTML += '</tr>';
+
+        let initialZ = 0;
+        for (let i = 0; i < rows; i++) {
+            tableHTML += `<tr><th>$S_{${i+1}}$</th>`;
+            for (let j = 0; j < cols; j++) {
+                let displayCost = optType === 'max' ? -costs[i][j] : costs[i][j];
+                // Bọc LaTeX cho chi phí ở góc nhỏ
+                let costBox = `<div style="position: absolute; bottom: 0; right: 0; border-top: 1px solid #bdc3c7; border-left: 1px solid #bdc3c7; padding: 2px 6px; font-size: 12px; color: #7f8c8d; background-color: #fdfefe;">$${displayCost}$</div>`;
+                
+                if (allocations[i][j] > 0) {
+                    // Bọc LaTeX cho số lượng phân bổ
+                    tableHTML += `<td style="position: relative; height: 55px; min-width: 65px; background-color: #e8f0fe; text-align: center; vertical-align: middle;">
+                                    <span style="font-weight: bold; font-size: 18px; color: #034ea2;">$${allocations[i][j]}$</span>
+                                    ${costBox}
+                                  </td>`;
+                    initialZ += allocations[i][j] * displayCost;
+                } else {
+                    tableHTML += `<td style="position: relative; height: 55px; min-width: 65px; text-align: center; vertical-align: middle;">
+                                    ${costBox}
+                                  </td>`;
+                }
+            }
+            tableHTML += '</tr>';
+        }
+        tableHTML += '</table>';
+        step2Text += tableHTML;
+        step2Text += `<p style="font-size: 16px; margin-top: 15px;"><b>Giá trị $Z$ ban đầu:</b> $Z = ${initialZ}$</p>`;
+        
+        solutionDiv.innerHTML += step2Text;
+
+        // VÒNG LẶP PHƯƠNG PHÁP U-V TỐI ƯU HÓA
+        let isOptimal = false;
+        let iteration = 1;
+
+        while (!isOptimal && iteration <= 10) { 
+            solutionDiv.innerHTML += `<h3 style="background-color: #fdb913; padding: 10px; color: #034ea2; margin-top: 30px;"># VÒNG LẶP TỐI ƯU ${iteration}</h3>`;
+            
+            let uvResult = calculateUVAndDelta(costs, allocations, isBasic, rows, cols, optType);
+            solutionDiv.innerHTML += uvResult.html;
+            isOptimal = uvResult.isOptimal;
+
+            if (!isOptimal) {
+                let enterI = uvResult.enterI;
+                let enterJ = uvResult.enterJ;
+
+                let cycle = findCycle(isBasic, enterI, enterJ, rows, cols);
+
+                solutionDiv.innerHTML += `<p style="font-weight: bold;">$\\Rightarrow$ Chu trình vòng quanh biến cơ sở mới được xác định như sau:</p>`;
+                solutionDiv.innerHTML += drawThetaTable(allocations, costs, isBasic, cycle, rows, cols, optType);
+
+                let minusCells = cycle.filter((_, idx) => idx % 2 !== 0);
+                let thetaVal = Math.min(...minusCells.map(c => allocations[c.r][c.c]));
+                let minStr = minusCells.map(c => `$${allocations[c.r][c.c]}$`).join(', ');
+                
+                solutionDiv.innerHTML += `<div style="background-color: #fdfefe; border-left: 4px solid #e74c3c; padding: 10px; margin-top: 15px; margin-bottom: 20px;">
+                                            <p style="margin:0;">Các ô có $\\theta$ mang dấu (-) có giá trị lần lượt là: ${minStr}.</p>
+                                            <p style="margin:5px 0 0 0; font-size: 16px; font-weight: bold; color: #c0392b;">$\\Rightarrow \\theta = \\min(${minStr}) = ${thetaVal}$</p>
+                                          </div>`;
+
+                for (let i = 0; i < cycle.length; i++) {
+                    let cell = cycle[i];
+                    if (i % 2 === 0) {
+                        allocations[cell.r][cell.c] += thetaVal;
+                        isBasic[cell.r][cell.c] = true; 
+                    } else {
+                        allocations[cell.r][cell.c] -= thetaVal;
+                    }
+                }
+
+                let leavingCell = minusCells.find(c => allocations[c.r][c.c] === 0);
+                if (leavingCell) isBasic[leavingCell.r][leavingCell.c] = false;
+
+                solutionDiv.innerHTML += `<p style="font-weight: bold; color: #27ae60; margin-top: 20px;">$\\Rightarrow$ Bảng phân bổ mới sau khi cập nhật $\\theta$:</p>`;
+                
+                let newTableHTML = '<table style="width: 100%; max-width: 800px; margin: 0 auto; border-collapse: collapse;"><tr><th></th>';
+                for (let j = 0; j < cols; j++) newTableHTML += `<th>$D_{${j+1}}$</th>`;
+                newTableHTML += '</tr>';
+
+                let newZ = 0;
+                let newZTerms = [];
+                for (let i = 0; i < rows; i++) {
+                    newTableHTML += `<tr><th>$S_{${i+1}}$</th>`;
+                    for (let j = 0; j < cols; j++) {
+                        let displayCost = optType === 'max' ? -costs[i][j] : costs[i][j];
+                        let costBox = `<div style="position: absolute; bottom: 0; right: 0; border-top: 1px solid #bdc3c7; border-left: 1px solid #bdc3c7; padding: 2px 6px; font-size: 12px; color: #7f8c8d; background-color: #fdfefe;">$${displayCost}$</div>`;
+                        
+                        if (isBasic[i][j]) {
+                            newTableHTML += `<td style="position: relative; height: 60px; min-width: 65px; background-color: #e8f0fe; text-align: center; vertical-align: middle;">
+                                            <span style="font-weight: bold; font-size: 18px; color: #034ea2;">$${allocations[i][j]}$</span>
+                                            ${costBox}
+                                          </td>`;
+                            newZ += allocations[i][j] * displayCost;
+                            newZTerms.push(`${allocations[i][j]} \\times ${displayCost}`);
+                        } else {
+                            newTableHTML += `<td style="position: relative; height: 60px; min-width: 65px; text-align: center; vertical-align: middle;">${costBox}</td>`;
+                        }
+                    }
+                    newTableHTML += '</tr>';
+                }
+                newTableHTML += '</table>';
+                
+                solutionDiv.innerHTML += newTableHTML;
+                solutionDiv.innerHTML += `<div style="background-color: #e8f0fe; border-left: 4px solid #034ea2; padding: 15px; margin-top: 20px;">
+                                            <p style="margin: 0; font-size: 16px; font-weight: bold;">$\\Rightarrow$ Tổng chi phí phân bổ mới: $Z = ${newZTerms.join(' + ')} = ${newZ}$</p>
+                                          </div>`;
+            } 
+            iteration++;
+        } 
+        MathJax.typesetPromise();
+    } 
+
+// --- 3. THUẬT TOÁN TỈA CÀNH TÌM CHU TRÌNH ĐỈNH CAO ---
+function findCycle(isBasic, enterI, enterJ, rows, cols) {
+    let cycleCells = [];
+    for (let i = 0; i < rows; i++) {
+        for (let j = 0; j < cols; j++) {
+            if (isBasic[i][j] || (i === enterI && j === enterJ)) cycleCells.push({r: i, c: j});
+        }
+    }
+
+    let changed = true;
+    while (changed) {
+        changed = false;
+        let toRemove = [];
+        for (let cell of cycleCells) {
+            let rowCount = cycleCells.filter(c => c.r === cell.r).length;
+            let colCount = cycleCells.filter(c => c.c === cell.c).length;
+            if (rowCount < 2 || colCount < 2) {
+                toRemove.push(cell);
+                changed = true;
+            }
+        }
+        cycleCells = cycleCells.filter(c => !toRemove.includes(c));
+    }
+
+    let orderedCycle = [];
+    let curr = cycleCells.find(c => c.r === enterI && c.c === enterJ);
+    orderedCycle.push(curr);
+    let findInRow = true; 
+    
+    while (orderedCycle.length < cycleCells.length) {
+        let nextCell;
+        if (findInRow) {
+            nextCell = cycleCells.find(c => c.r === curr.r && c.c !== curr.c && !orderedCycle.some(o => o.r === c.r && o.c === c.c));
+            if(!nextCell) { findInRow = false; nextCell = cycleCells.find(c => c.c === curr.c && c.r !== curr.r && !orderedCycle.some(o => o.r === c.r && o.c === c.c)); }
+        } else {
+            nextCell = cycleCells.find(c => c.c === curr.c && c.r !== curr.r && !orderedCycle.some(o => o.r === c.r && o.c === c.c));
+            if(!nextCell) { findInRow = true; nextCell = cycleCells.find(c => c.r === curr.r && c.c !== curr.c && !orderedCycle.some(o => o.r === c.r && o.c === c.c)); }
+        }
+        if(nextCell) { orderedCycle.push(nextCell); curr = nextCell; findInRow = !findInRow; } else break; 
+    }
+    return orderedCycle;
+}
+
+// --- 4. HÀM TÍNH U, V VÀ HIỂN THỊ DỮ LIỆU ---
+function calculateUVAndDelta(costs, allocations, isBasic, rows, cols, optType) {
+    let resultHTML = `<h4 style="color: #034ea2; text-transform: uppercase;">1. Phân tích lời giải hiện tại:</h4>`;
+    let u = Array(rows).fill(null), v = Array(cols).fill(null);
+    u[0] = 0; 
+    let basicCells = [];
+    for (let i = 0; i < rows; i++) {
+        for (let j = 0; j < cols; j++) if (isBasic[i][j]) basicCells.push({i, j});
+    }
+
+    let uSteps = [], progress = true;
+    while (progress) {
+        progress = false;
+        for (let cell of basicCells) {
+            let i = cell.i, j = cell.j;
+            let c = optType === 'max' ? -costs[i][j] : costs[i][j];
+            if (u[i] !== null && v[j] === null) { v[j] = c - u[i]; uSteps.push(`$x_{${i+1}${j+1}}$: $u_{${i+1}} + v_{${j+1}} = ${c} \\Rightarrow v_{${j+1}} = ${v[j]}$`); progress = true; } 
+            else if (v[j] !== null && u[i] === null) { u[i] = c - v[j]; uSteps.push(`$x_{${i+1}${j+1}}$: $u_{${i+1}} + v_{${j+1}} = ${c} \\Rightarrow u_{${i+1}} = ${u[i]}$`); progress = true; }
+        }
+        if (!progress && (u.includes(null) || v.includes(null))) {
+            let firstNullU = u.indexOf(null);
+            if(firstNullU !== -1) { u[firstNullU] = 0; uSteps.push(`*(Suy biến) Đặt $u_{${firstNullU+1}} = 0$*`); progress = true; }
+        }
+    }
+
+    let nonBasicSteps = [], minDelta = Infinity, enterI = -1, enterJ = -1, deltaZTerms = [];
+    for (let i = 0; i < rows; i++) {
+        for (let j = 0; j < cols; j++) {
+            if (!isBasic[i][j]) {
+                let c = optType === 'max' ? -costs[i][j] : costs[i][j];
+                let delta = c - (u[i] + v[j]);
+                let stepStr = `$x_{${i+1}${j+1}}$ : $\\tilde{c}_{${i+1}${j+1}} = ${c} - (${u[i]} + ${v[j]}) = ${delta}$`;
+                
+                if (delta < minDelta) { minDelta = delta; enterI = i; enterJ = j; }
+                nonBasicSteps.push({ step: stepStr, val: delta });
+                deltaZTerms.push(delta >= 0 ? `+ ${delta}x_{${i+1}${j+1}}` : `- ${Math.abs(delta)}x_{${i+1}${j+1}}`);
+            }
+        }
+    }
+
+    let isOptimal = true;
+    if (minDelta < 0) {
+        isOptimal = false;
+        for (let k = 0; k < nonBasicSteps.length; k++) {
+            if (nonBasicSteps[k].val === minDelta) { 
+                nonBasicSteps[k].step += ` $\\Rightarrow$ <span style="color:#e74c3c; font-weight:bold; font-style: italic;">chọn làm biến cơ sở mới</span>`; 
+                break; 
+            }
+        }
+    }
+
+    resultHTML += `<div style="display: flex; justify-content: space-between; gap: 20px; margin-bottom: 20px;">
+                    <div style="flex: 1; background: #fff; padding: 15px; border-radius: 8px; border: 1px solid #ddd;">
+                        <p style="color: #034ea2; font-weight: bold; margin-top: 0;">- Biến cơ sở (giả sử $u_1 = 0$):</p>
+                        <ul style="list-style-type: none; padding-left: 10px; line-height: 2;">${uSteps.map(s => `<li>${s}</li>`).join('')}</ul>
+                    </div>
+                    <div style="flex: 1; background: #fff; padding: 15px; border-radius: 8px; border: 1px solid #ddd;">
+                        <p style="color: #034ea2; font-weight: bold; margin-top: 0;">- Biến không cơ sở:</p>
+                        <ul style="list-style-type: none; padding-left: 10px; line-height: 2;">${nonBasicSteps.map(s => `<li>${s.step}</li>`).join('')}</ul>
+                    </div>
+                   </div>`;
+
+    if (isOptimal) {
+        let rowName = document.getElementById('row-name').value || 'Trạm phát';
+        let colName = document.getElementById('col-name').value || 'Nơi tiêu thụ';
+
+        let finalZ = 0;
+        let finalZTerms = [];
+        let conclusionText = `<ul style="list-style: none; padding: 0; text-align: left; display: inline-block;">`;
+        
+        for (let i = 0; i < rows; i++) {
+            let rowAllocations = [];
+            for (let j = 0; j < cols; j++) {
+                if (isBasic[i][j] && allocations[i][j] > 0) {
+                    let c = optType === 'max' ? -costs[i][j] : costs[i][j];
+                    finalZ += allocations[i][j] * c;
+                    finalZTerms.push(`${allocations[i][j]} \\times ${c}`);
+                    
+                    // LaTeX hóa con số trong câu kết luận
+                    rowAllocations.push(`đến <b>${colName} $${j+1}$</b> số lượng <b>$${allocations[i][j]}$</b>`);
+                }
+            }
+            if (rowAllocations.length > 0) {
+                // LaTeX hóa con số Dòng
+                conclusionText += `<li style="margin-bottom: 8px; font-size: 16px;">- <b>${rowName} $${i+1}$</b> phân bổ ${rowAllocations.join(' và ')}.</li>`;
+            }
+        }
+        conclusionText += `</ul>`;
+
+        let optWord = optType === 'max' ? 'Lợi nhuận lớn nhất' : 'Tổng chi phí nhỏ nhất';
+
+        resultHTML += `<div class="optimal-conclusion-box" style="text-align: center; padding: 20px; background-color: #69B7FF; border: 2px solid #0500D6; border-radius: 8px; margin-top: 30px;">
+                        <h3 style="color: #0500D6; margin:0 0 15px 0;">$\\Rightarrow$ LỜI GIẢI ĐÃ TỐI ƯU (Tất cả $\\tilde{c}_{ij} \\ge 0$)</h3>
+                        
+                        <div style="background: white; padding: 20px; border-radius: 5px; border: 1px dashed #0500D6; display: inline-block; text-align: left; min-width: 60%;">
+                            <h4 style="color: #034ea2; margin-top: 0; border-bottom: 2px solid #fdb913; padding-bottom: 5px;">KẾT LUẬN PHƯƠNG ÁN:</h4>
+                            ${conclusionText}
+                            <p style="font-size: 18px; font-weight: bold; margin: 15px 0 0 0; color: #c0392b; border-top: 1px solid #ccc; padding-top: 15px;">
+                                $\\Rightarrow$ ${optWord} đạt được: <br><br> $Z^* = ${finalZTerms.join(' + ')} = ${finalZ}$
+                            </p>
+                        </div>
+                       </div>`;
+    }
+
+    return { html: resultHTML, isOptimal: isOptimal, enterI: enterI, enterJ: enterJ };
+}
+
+// --- 5. HÀM VẼ BẢNG CÓ CHÈN +/- THETA ---
+function drawThetaTable(allocations, costs, isBasic, cycle, rows, cols, optType) {
+    let tableHTML = '<table style="width: 100%; max-width: 800px; margin: 0 auto; border-collapse: collapse;"><tr><th></th>';
+    for (let j = 0; j < cols; j++) tableHTML += `<th>$D_{${j+1}}$</th>`;
+    tableHTML += '</tr>';
+
+    for (let i = 0; i < rows; i++) {
+        tableHTML += `<tr><th>$S_{${i+1}}$</th>`;
+        for (let j = 0; j < cols; j++) {
+            let displayCost = optType === 'max' ? -costs[i][j] : costs[i][j];
+            // Bọc LaTeX cho chi phí ở góc nhỏ
+            let costBox = `<div style="position: absolute; bottom: 0; right: 0; border-top: 1px solid #bdc3c7; border-left: 1px solid #bdc3c7; padding: 2px 6px; font-size: 12px; color: #7f8c8d; background-color: #fdfefe;">$${displayCost}$</div>`;
+            
+            let cycleIndex = cycle.findIndex(c => c.r === i && c.c === j);
+            let thetaStr = '', cellBg = isBasic[i][j] ? '#e8f0fe' : 'transparent';
+            
+            if (cycleIndex !== -1) {
+                if (cycleIndex % 2 === 0) { thetaStr = `<br><span style="color: #27ae60; font-weight: bold; font-size: 14px;">+ $\\theta$</span>`; cellBg = '#dff0d8'; } 
+                else { thetaStr = `<br><span style="color: #e74c3c; font-weight: bold; font-size: 14px;">- $\\theta$</span>`; cellBg = '#f2dede'; }
+            }
+
+            if (isBasic[i][j] || cycleIndex !== -1) {
+                let val = isBasic[i][j] ? allocations[i][j] : ''; 
+                // Bọc LaTeX cho giá trị ở chính giữa ô nếu nó khác rỗng
+                let valTex = val !== '' ? `$${val}$` : '';
+                tableHTML += `<td style="position: relative; height: 60px; min-width: 65px; background-color: ${cellBg}; text-align: center; vertical-align: middle;">
+                                <span style="font-weight: bold; font-size: 18px; color: #034ea2;">${valTex}</span>${thetaStr}
+                                ${costBox}
+                              </td>`;
+            } else {
+                tableHTML += `<td style="position: relative; height: 60px; min-width: 65px; text-align: center; vertical-align: middle;">${costBox}</td>`;
+            }
+        }
+        tableHTML += '</tr>';
+    }
+    tableHTML += `</table>`; 
+    return tableHTML;
+}
+
+</script>
+</body>
+</html>
