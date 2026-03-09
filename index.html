@@ -259,7 +259,7 @@ function solve() {
         const optType = document.getElementById('opt-type').value;
         let rows = parseInt(document.getElementById('rows').value);
         let cols = parseInt(document.getElementById('cols').value);
-        
+       
         let costs = []; let supply = []; let demand = []; let isComplete = true;
 
         for (let i = 1; i <= rows; i++) {
@@ -267,7 +267,7 @@ function solve() {
             for (let j = 1; j <= cols; j++) {
                 let val = parseFloat(document.getElementById(`c_${i}_${j}`).value);
                 if (isNaN(val)) isComplete = false;
-                rowCosts.push(optType === 'max' ? -val : val); 
+                rowCosts.push(optType === 'max' ? -val : val);
             }
             costs.push(rowCosts);
             let supVal = parseFloat(document.getElementById(`a_${i}`).value);
@@ -311,7 +311,7 @@ function solve() {
         let allocations = Array(rows).fill(0).map(() => Array(cols).fill(0));
         let remSupply = [...supply]; let remDemand = [...demand];
         let activeRows = Array(rows).fill(true); let activeCols = Array(cols).fill(true);
-        let isBasic = Array(rows).fill(0).map(() => Array(cols).fill(false)); 
+        let isBasic = Array(rows).fill(0).map(() => Array(cols).fill(false));
         let basicCount = 0;
 
         while(basicCount < rows + cols - 1) {
@@ -325,15 +325,15 @@ function solve() {
                     }
                 }
             }
-            if(minI === -1) break; 
-            
+            if(minI === -1) break;
+           
             let alloc = Math.min(remSupply[minI], remDemand[minJ]);
             allocations[minI][minJ] = alloc;
-            isBasic[minI][minJ] = true; 
+            isBasic[minI][minJ] = true;
             basicCount++;
             remSupply[minI] -= alloc; remDemand[minJ] -= alloc;
-            
-            if(remSupply[minI] === 0 && remDemand[minJ] === 0) activeRows[minI] = false; 
+           
+            if(remSupply[minI] === 0 && remDemand[minJ] === 0) activeRows[minI] = false;
             else if(remSupply[minI] === 0) activeRows[minI] = false;
             else activeCols[minJ] = false;
         }
@@ -350,7 +350,7 @@ function solve() {
                 let displayCost = optType === 'max' ? -costs[i][j] : costs[i][j];
                 // Bọc LaTeX cho chi phí ở góc nhỏ
                 let costBox = `<div style="position: absolute; bottom: 0; right: 0; border-top: 1px solid #bdc3c7; border-left: 1px solid #bdc3c7; padding: 2px 6px; font-size: 12px; color: #7f8c8d; background-color: #fdfefe;">$${displayCost}$</div>`;
-                
+               
                 if (allocations[i][j] > 0) {
                     // Bọc LaTeX cho số lượng phân bổ
                     tableHTML += `<td style="position: relative; height: 55px; min-width: 65px; background-color: #e8f0fe; text-align: center; vertical-align: middle;">
@@ -369,16 +369,16 @@ function solve() {
         tableHTML += '</table>';
         step2Text += tableHTML;
         step2Text += `<p style="font-size: 16px; margin-top: 15px;"><b>Giá trị $Z$ ban đầu:</b> $Z = ${initialZ}$</p>`;
-        
+       
         solutionDiv.innerHTML += step2Text;
 
         // VÒNG LẶP PHƯƠNG PHÁP U-V TỐI ƯU HÓA
         let isOptimal = false;
         let iteration = 1;
 
-        while (!isOptimal && iteration <= 10) { 
+        while (!isOptimal && iteration <= 10) {
             solutionDiv.innerHTML += `<h3 style="background-color: #fdb913; padding: 10px; color: #034ea2; margin-top: 30px;"># VÒNG LẶP TỐI ƯU ${iteration}</h3>`;
-            
+           
             let uvResult = calculateUVAndDelta(costs, allocations, isBasic, rows, cols, optType);
             solutionDiv.innerHTML += uvResult.html;
             isOptimal = uvResult.isOptimal;
@@ -395,7 +395,7 @@ function solve() {
                 let minusCells = cycle.filter((_, idx) => idx % 2 !== 0);
                 let thetaVal = Math.min(...minusCells.map(c => allocations[c.r][c.c]));
                 let minStr = minusCells.map(c => `$${allocations[c.r][c.c]}$`).join(', ');
-                
+               
                 solutionDiv.innerHTML += `<div style="background-color: #fdfefe; border-left: 4px solid #e74c3c; padding: 10px; margin-top: 15px; margin-bottom: 20px;">
                                             <p style="margin:0;">Các ô có $\\theta$ mang dấu (-) có giá trị lần lượt là: ${minStr}.</p>
                                             <p style="margin:5px 0 0 0; font-size: 16px; font-weight: bold; color: #c0392b;">$\\Rightarrow \\theta = \\min(${minStr}) = ${thetaVal}$</p>
@@ -405,7 +405,7 @@ function solve() {
                     let cell = cycle[i];
                     if (i % 2 === 0) {
                         allocations[cell.r][cell.c] += thetaVal;
-                        isBasic[cell.r][cell.c] = true; 
+                        isBasic[cell.r][cell.c] = true;
                     } else {
                         allocations[cell.r][cell.c] -= thetaVal;
                     }
@@ -415,7 +415,7 @@ function solve() {
                 if (leavingCell) isBasic[leavingCell.r][leavingCell.c] = false;
 
                 solutionDiv.innerHTML += `<p style="font-weight: bold; color: #27ae60; margin-top: 20px;">$\\Rightarrow$ Bảng phân bổ mới sau khi cập nhật $\\theta$:</p>`;
-                
+               
                 let newTableHTML = '<table style="width: 100%; max-width: 800px; margin: 0 auto; border-collapse: collapse;"><tr><th></th>';
                 for (let j = 0; j < cols; j++) newTableHTML += `<th>$D_{${j+1}}$</th>`;
                 newTableHTML += '</tr>';
@@ -427,7 +427,7 @@ function solve() {
                     for (let j = 0; j < cols; j++) {
                         let displayCost = optType === 'max' ? -costs[i][j] : costs[i][j];
                         let costBox = `<div style="position: absolute; bottom: 0; right: 0; border-top: 1px solid #bdc3c7; border-left: 1px solid #bdc3c7; padding: 2px 6px; font-size: 12px; color: #7f8c8d; background-color: #fdfefe;">$${displayCost}$</div>`;
-                        
+                       
                         if (isBasic[i][j]) {
                             newTableHTML += `<td style="position: relative; height: 60px; min-width: 65px; background-color: #e8f0fe; text-align: center; vertical-align: middle;">
                                             <span style="font-weight: bold; font-size: 18px; color: #034ea2;">$${allocations[i][j]}$</span>
@@ -442,16 +442,16 @@ function solve() {
                     newTableHTML += '</tr>';
                 }
                 newTableHTML += '</table>';
-                
+               
                 solutionDiv.innerHTML += newTableHTML;
                 solutionDiv.innerHTML += `<div style="background-color: #e8f0fe; border-left: 4px solid #034ea2; padding: 15px; margin-top: 20px;">
                                             <p style="margin: 0; font-size: 16px; font-weight: bold;">$\\Rightarrow$ Tổng chi phí phân bổ mới: $Z = ${newZTerms.join(' + ')} = ${newZ}$</p>
                                           </div>`;
-            } 
+            }
             iteration++;
-        } 
+        }
         MathJax.typesetPromise();
-    } 
+    }
 
 // --- 3. THUẬT TOÁN TỈA CÀNH TÌM CHU TRÌNH ĐỈNH CAO ---
 function findCycle(isBasic, enterI, enterJ, rows, cols) {
@@ -480,8 +480,8 @@ function findCycle(isBasic, enterI, enterJ, rows, cols) {
     let orderedCycle = [];
     let curr = cycleCells.find(c => c.r === enterI && c.c === enterJ);
     orderedCycle.push(curr);
-    let findInRow = true; 
-    
+    let findInRow = true;
+   
     while (orderedCycle.length < cycleCells.length) {
         let nextCell;
         if (findInRow) {
@@ -491,11 +491,12 @@ function findCycle(isBasic, enterI, enterJ, rows, cols) {
             nextCell = cycleCells.find(c => c.c === curr.c && c.r !== curr.r && !orderedCycle.some(o => o.r === c.r && o.c === c.c));
             if(!nextCell) { findInRow = true; nextCell = cycleCells.find(c => c.r === curr.r && c.c !== curr.c && !orderedCycle.some(o => o.r === c.r && o.c === c.c)); }
         }
-        if(nextCell) { orderedCycle.push(nextCell); curr = nextCell; findInRow = !findInRow; } else break; 
+        if(nextCell) { orderedCycle.push(nextCell); curr = nextCell; findInRow = !findInRow; } else break;
     }
     return orderedCycle;
 }
 
+// --- 4. HÀM TÍNH U, V VÀ HIỂN THỊ DỮ LIỆU ---
 // --- 4. HÀM TÍNH U, V VÀ HIỂN THỊ DỮ LIỆU ---
 function calculateUVAndDelta(costs, allocations, isBasic, rows, cols, optType) {
     let resultHTML = `<h4 style="color: #034ea2; text-transform: uppercase;">1. Phân tích lời giải hiện tại:</h4>`;
@@ -521,7 +522,12 @@ function calculateUVAndDelta(costs, allocations, isBasic, rows, cols, optType) {
         }
     }
 
-    let nonBasicSteps = [], minDelta = Infinity, enterI = -1, enterJ = -1, deltaZTerms = [];
+    // --- LOGIC TÌM DELTA ĐÃ ĐƯỢC FIX CHO CẢ MIN VÀ MAX ---
+    let nonBasicSteps = [], enterI = -1, enterJ = -1, deltaZTerms = [];
+    
+    // Đặt giá trị khởi tạo: Nếu MAX thì tìm số lớn nhất (bắt đầu từ -Infinity), nếu MIN thì tìm số nhỏ nhất (bắt đầu từ Infinity)
+    let bestDelta = optType === 'max' ? -Infinity : Infinity;
+
     for (let i = 0; i < rows; i++) {
         for (let j = 0; j < cols; j++) {
             if (!isBasic[i][j]) {
@@ -529,7 +535,13 @@ function calculateUVAndDelta(costs, allocations, isBasic, rows, cols, optType) {
                 let delta = c - (u[i] + v[j]);
                 let stepStr = `$x_{${i+1}${j+1}}$ : $\\tilde{c}_{${i+1}${j+1}} = ${c} - (${u[i]} + ${v[j]}) = ${delta}$`;
                 
-                if (delta < minDelta) { minDelta = delta; enterI = i; enterJ = j; }
+                // Logic săn ô xoay vòng chuẩn Toán học
+                if (optType === 'max') {
+                    if (delta > bestDelta) { bestDelta = delta; enterI = i; enterJ = j; }
+                } else {
+                    if (delta < bestDelta) { bestDelta = delta; enterI = i; enterJ = j; }
+                }
+                
                 nonBasicSteps.push({ step: stepStr, val: delta });
                 deltaZTerms.push(delta >= 0 ? `+ ${delta}x_{${i+1}${j+1}}` : `- ${Math.abs(delta)}x_{${i+1}${j+1}}`);
             }
@@ -537,10 +549,20 @@ function calculateUVAndDelta(costs, allocations, isBasic, rows, cols, optType) {
     }
 
     let isOptimal = true;
-    if (minDelta < 0) {
+    
+    // Kiểm tra điều kiện tối ưu theo bài toán
+    if (optType === 'max' && bestDelta > 0) {
         isOptimal = false;
         for (let k = 0; k < nonBasicSteps.length; k++) {
-            if (nonBasicSteps[k].val === minDelta) { 
+            if (nonBasicSteps[k].val === bestDelta) { 
+                nonBasicSteps[k].step += ` $\\Rightarrow$ <span style="color:#e74c3c; font-weight:bold; font-style: italic;">chọn làm biến cơ sở mới</span>`; 
+                break; 
+            }
+        }
+    } else if (optType === 'min' && bestDelta < 0) {
+        isOptimal = false;
+        for (let k = 0; k < nonBasicSteps.length; k++) {
+            if (nonBasicSteps[k].val === bestDelta) { 
                 nonBasicSteps[k].step += ` $\\Rightarrow$ <span style="color:#e74c3c; font-weight:bold; font-style: italic;">chọn làm biến cơ sở mới</span>`; 
                 break; 
             }
@@ -574,21 +596,21 @@ function calculateUVAndDelta(costs, allocations, isBasic, rows, cols, optType) {
                     finalZ += allocations[i][j] * c;
                     finalZTerms.push(`${allocations[i][j]} \\times ${c}`);
                     
-                    // LaTeX hóa con số trong câu kết luận
                     rowAllocations.push(`đến <b>${colName} $${j+1}$</b> số lượng <b>$${allocations[i][j]}$</b>`);
                 }
             }
             if (rowAllocations.length > 0) {
-                // LaTeX hóa con số Dòng
                 conclusionText += `<li style="margin-bottom: 8px; font-size: 16px;">- <b>${rowName} $${i+1}$</b> phân bổ ${rowAllocations.join(' và ')}.</li>`;
             }
         }
         conclusionText += `</ul>`;
 
         let optWord = optType === 'max' ? 'Lợi nhuận lớn nhất' : 'Tổng chi phí nhỏ nhất';
+        // Fix luon bieu thuc toan hoc trong ket luan theo MAX/MIN
+        let optimalCondition = optType === 'max' ? '\\le 0' : '\\ge 0';
 
         resultHTML += `<div class="optimal-conclusion-box" style="text-align: center; padding: 20px; background-color: #69B7FF; border: 2px solid #0500D6; border-radius: 8px; margin-top: 30px;">
-                        <h3 style="color: #0500D6; margin:0 0 15px 0;">$\\Rightarrow$ LỜI GIẢI ĐÃ TỐI ƯU (Tất cả $\\tilde{c}_{ij} \\ge 0$)</h3>
+                        <h3 style="color: #0500D6; margin:0 0 15px 0;">$\\Rightarrow$ LỜI GIẢI ĐÃ TỐI ƯU (Tất cả $\\tilde{c}_{ij} ${optimalCondition}$)</h3>
                         
                         <div style="background: white; padding: 20px; border-radius: 5px; border: 1px dashed #0500D6; display: inline-block; text-align: left; min-width: 60%;">
                             <h4 style="color: #034ea2; margin-top: 0; border-bottom: 2px solid #fdb913; padding-bottom: 5px;">KẾT LUẬN PHƯƠNG ÁN:</h4>
