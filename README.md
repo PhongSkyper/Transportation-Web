@@ -101,8 +101,8 @@ ee3145-transportation/
 **Nguyễn Thanh Phong**  
 - MSSV: 2312626  
 - Lớp: L02 – Học kỳ 252 (2025-2026)  
-- 📧 Email: thanhphong@hcmut.edu.vn (hoặc email thật của bạn)  
-- 🔗 GitHub: [@your-username](https://github.com/your-username)
+- 📧 Email: phongnguyens2468@gmail.com  
+- 🔗 GitHub: [(https://github.com/PhongSkyper)](https://github.com/PhongSkyper)
 
 ---
 
