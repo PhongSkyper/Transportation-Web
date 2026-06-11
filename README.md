@@ -1,10 +1,3 @@
-Dựa vào nội dung bài báo cáo của bạn, đây là một project rất chất lượng: **Website giải bài toán giao thông vận tải bằng phương pháp U-V**, hỗ trợ cả Min và Max, xử lý suy biến, cân bằng lưới tự động, hiển thị bước giải bằng LaTeX.
-
-Dưới đây là mẫu file `README.md` mình gợi ý cho bạn, được trình bày chuyên nghiệp, rõ ràng, đúng chuẩn open-source và nhấn mạnh được các điểm mạnh của project.
-
-Bạn có thể copy-paste và chỉnh sửa một số chỗ như tên link, ảnh minh họa (nếu có).
-
-```markdown
 # 🚛 Transportation Problem Solver – U-V Method (MODI)
 
 **Website giải bài toán giao thông vận tải bằng phương pháp thế vị U-V**
@@ -122,16 +115,6 @@ Dự án được phân phối dưới giấy phép **MIT**. Bạn có thể t�
 ⭐ Nếu thấy project hữu ích, đừng quên cho mình một **ngôi sao** trên GitHub nhé!  
 🙌 Cảm ơn bạn đã ghé thăm.
 ```
-
----
-
-## ✍️ Một số gợi ý thêm khi up lên GitHub:
-
-1. **Thêm ảnh chụp màn hình (screenshots)** vào thư mục `screenshots/` và chèn vào README để người xem thấy trực quan.
-2. **Tạo demo trực tiếp bằng GitHub Pages**:
-   - Vào Settings → Pages → Branch `main` → Save
-   - Sau đó link demo sẽ là: `https://your-username.github.io/ee3145-transportation/`
-3. **Thêm badge** nếu muốn (tình trạng build, phiên bản,...) nhưng không bắt buộc.
 4. **Ghi đúng tên project** và nhấn mạnh "U-V method" vì đó là điểm chính của bài tập lớn.
 
 Bạn có thể dùng mẫu trên, thay `your-username` bằng tên GitHub thật của bạn và chỉnh sửa nội dung cho phù hợp. Chúc bạn up project thành công và đạt điểm cao! 🚀
