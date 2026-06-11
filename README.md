@@ -9,7 +9,7 @@
 [![MathJax](https://img.shields.io/badge/MathJax-3.x-blue)]()
 [![License](https://img.shields.io/badge/license-MIT-lightgrey)]()
 
-🌐 **Live demo**: [https://your-username.github.io/ee3145-transportation](https://phongskyper.github.io/Transportation-Web/)]
+🌐 **Live demo**: [[https://PhongSkyper.github.io/ee3145-transportation](https://phongskyper.github.io/Transportation-Web)]
 ---
 
 ## ✨ Tính năng nổi bật
